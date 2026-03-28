@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Frankline Marketplace</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',sans-serif;}
+body{background:#0f172a;color:white;scroll-behavior:smooth;}
+header{text-align:center;padding:60px 20px;background:linear-gradient(135deg,#1e3a8a,#06b6d4);}
+h1{font-size:2.2rem;margin-bottom:10px;}
+p{opacity:0.9;}
+section{padding:40px 20px;max-width:1000px;margin:auto;}
+h2{text-align:center;margin-bottom:20px;}
+input,textarea,select{width:100%;padding:12px;margin:10px 0;border:none;border-radius:8px;}
+button{padding:12px;background:#06b6d4;color:white;border:none;border-radius:8px;width:100%;font-weight:bold;cursor:pointer;}
+.card{background:#1e293b;padding:20px;border-radius:15px;box-shadow:0 10px 25px rgba(0,0,0,0.3);margin-bottom:20px;}
+img{width:100%;border-radius:10px;margin-top:10px;}
+.whatsapp{position:fixed;bottom:20px;right:20px;background:#25D366;color:white;padding:15px;border-radius:50px;text-decoration:none;font-weight:bold;}
+.grid{display:grid;gap:20px;}
+@media(min-width:700px){.grid{grid-template-columns:repeat(2,1fr);}}
+.completed{opacity:0.6;text-decoration:line-through;}
+.admin-section{display:none;background:#111827;padding:20px;border-radius:15px;margin-bottom:40px;}
+</style>
+</head>
+<body>
+
+<header>
+<h1>Frankline Marketplace</h1>
+<p>Submit work requests to market your business and pay me to deliver</p>
+<button onclick="toggleAdminLogin()">Admin Login</button>
+</header>
+
+<!-- Services -->
+<section id="services">
+<h2>Services</h2>
+<div class="grid">
+  <div class="card"><h3>📄 CV Writing</h3><p>Professional CVs that get you hired.</p></div>
+  <div class="card"><h3>🎨 Poster Design</h3><p>Modern posters that attract attention.</p></div>
+  <div class="card"><h3>⌨️ Typing</h3><p>Fast and accurate typing services.</p></div>
+  <div class="card"><h3>💻 Website Building</h3><p>Websites to market your business.</p></div>
+</div>
+</section>
+
+<!-- Pricing -->
+<section id="pricing">
+<h2>Pricing</h2>
+<div class="grid">
+  <div class="card"><h3>CV</h3><p>KES 300 - 500</p></div>
+  <div class="card"><h3>Poster</h3><p>KES 200 - 400</p></div>
+  <div class="card"><h3>Typing</h3><p>KES 20/page</p></div>
+  <div class="card"><h3>Website</h3><p>KES 1500+</p></div>
+</div>
+</section>
+
+<!-- Portfolio -->
+<section id="portfolio">
+<h2>Portfolio / Work Samples</h2>
+<div class="grid">
+  <div class="card"><img src="poster.jpg"><p>Poster Design</p></div>
+  <div class="card"><img src="cv.jpg"><p>CV Design</p></div>
+</div>
+</section>
+
+<!-- Job Submission -->
+<section id="submit-job">
+<h2>Submit Your Job</h2>
+<input type="text" id="clientName" placeholder="Your Name">
+<select id="serviceType">
+  <option value="">Select Service</option>
+  <option value="CV">CV Writing</option>
+  <option value="Poster">Poster Design</option>
+  <option value="Typing">Typing</option>
+  <option value="Website">Website Building</option>
+</select>
+<textarea id="jobDetails" placeholder="Describe what you want to market"></textarea>
+<input type="file" id="jobImage" accept="image/*">
+<button onclick="submitJob()">Post Job</button>
+</section>
+
+<!-- Marketplace -->
+<section id="marketplace">
+<h2>Marketplace</h2>
+<select id="filterService" onchange="filterJobs()">
+  <option value="">All Services</option>
+  <option value="CV">CV Writing</option>
+  <option value="Poster">Poster Design</option>
+  <option value="Typing">Typing</option>
+  <option value="Website">Website Building</option>
+</select>
+<div id="jobsContainer" class="grid"></div>
+</section>
+
+<!-- Admin Section -->
+<section id="adminSection" class="admin-section">
+<h2>Admin Dashboard</h2>
+<input type="password" id="adminPassword" placeholder="Enter Admin Password">
+<button onclick="loginAdmin()">Login</button>
+<div id="adminJobs"></div>
+</section>
+
+<footer>
+<p>© 2026 Frankline Digital</p>
+</footer>
+
+<a href="https://wa.me/254727998252" class="whatsapp">Chat</a>
+
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
+
+<script>
+// Firebase config
+const firebaseConfig = {
+  apiKey: "AIzaSyCTqb1oTMB-yL5U_bkEYy4hSY9pGVg0h6o",
+  authDomain: "frankline-sevices.firebaseapp.com",
+  databaseURL: "https://frankline-sevices-default-rtdb.firebaseio.com",
+  projectId: "frankline-sevices",
+  storageBucket: "frankline-sevices.firebasestorage.app",
+  messagingSenderId: "454784726410",
+  appId: "1:454784726410:web:ab75e11a896353f5c60473"
+};
+
+// Initialize Firebase
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+const storage = firebase.storage();
+
+// Admin toggle
+function toggleAdminLogin(){
+  const adminSection = document.getElementById('adminSection');
+  adminSection.style.display = adminSection.style.display === 'block' ? 'none' : 'block';
+}
+
+// Admin login
+let isAdmin = false;
+function loginAdmin(){
+  const pass = document.getElementById('adminPassword').value;
+  if(pass === 'frankline123'){ // set your password
+    isAdmin = true;
+    alert('Admin logged in!');
+    displayAdminJobs();
+  } else { alert('Wrong password'); }
+}
+
+// Submit Job
+function submitJob(){
+  const name = document.getElementById('clientName').value.trim();
+  const service = document.getElementById('serviceType').value;
+  const details = document.getElementById('jobDetails').value.trim();
+  const file = document.getElementById('jobImage').files[0];
+  if(!name || !service || !details){ alert('Fill all fields'); return; }
+
+  if(file){
+    const storageRef = storage.ref('job_images/' + Date.now() + '_' + file.name);
+    storageRef.put(file).then(snapshot=>{
+      snapshot.ref.getDownloadURL().then(url=>{ saveJob(name,service,details,url); });
+    });
+  } else {
+    saveJob(name,service,details,'');
+  }
+  document.getElementById('clientName').value='';
+  document.getElementById('serviceType').value='';
+  document.getElementById('jobDetails').value='';
+  document.getElementById('jobImage').value='';
+}
+
+// Save Job to Firebase
+function saveJob(name,service,details,imgUrl){
+  db.ref('jobs').push({name,service,details,imgUrl,status:'Pending'});
+}
+
+// Display Marketplace
+const jobsContainer = document.getElementById('jobsContainer');
+db.ref('jobs').on('value', snapshot=>{
+  jobsContainer.innerHTML='';
+  const jobs = snapshot.val();
+  for(let id in jobs){
+    const job = jobs[id];
+    if(filterService.value && filterService.value !== job.service) continue;
+    const div = document.createElement('div');
+    div.className='card '+(job.status==='Completed'?'completed':'');
+    div.innerHTML=`
+      <h3>${job.service}</h3>
+      <p><b>Client:</b> ${job.name}</p>
+      <p>${job.details}</p>
+      ${job.imgUrl ? `<img src="${job.imgUrl}">` : ''}
+      <button onclick="payJob('${job.service}','${job.details}')">Pay & Contact</button>
+    `;
+    jobsContainer.appendChild(div);
+  }
+});
+
+// Filter jobs
+const filterService = document.getElementById('filterService');
+function filterJobs(){ db.ref('jobs').once('value', snapshot=>{}); } // trigger on marketplace update
+
+// Pay via WhatsApp
+function payJob(service,details){
+  const msg = `Hello Frankline, I want to hire you for: ${service}. Details: ${details}`;
+  const url = "https://wa.me/254727998252?text="+encodeURIComponent(msg);
+  window.open(url,'_blank');
+}
+
+// Admin Dashboard
+function displayAdminJobs(){
+  if(!isAdmin) return;
+  const adminDiv = document.getElementById('adminJobs');
+  db.ref('jobs').on('value', snapshot=>{
+    adminDiv.innerHTML='';
+    const jobs = snapshot.val();
+    for(let id in jobs){
+      const job = jobs[id];
+      const div = document.createElement('div');
+      div.className='card';
+      div.innerHTML=`
+        <h3>${job.service}</h3>
+        <p><b>Client:</b> ${job.name}</p>
+        <p>${job.details}</p>
+        ${job.imgUrl ? `<img src="${job.imgUrl}">` : ''}
+        <p><b>Status:</b> ${job.status}</p>
+        <button onclick="markCompleted('${id}')">Mark Completed</button>
+        <button onclick="deleteJob('${id}')">Delete Job</button>
+      `;
+      adminDiv.appendChild(div);
+    }
+  });
+}
+
+// Admin actions
+function markCompleted(id){ db.ref('jobs/'+id).update({status:'Completed'}); }
+function deleteJob(id){ db.ref('jobs/'+id).remove(); }
+</script>
+
+</body>
+</html>
